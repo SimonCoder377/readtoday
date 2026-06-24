@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ReadToday - Reading Progress Tracker</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #f5f0eb;
+    color: #2d2d2d;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+  .container { max-width: 560px; width: 100%; }
+  h1 { font-size: 1.5rem; color: #6d4c41; margin-bottom: 2px; }
+  .subtitle { font-size: 0.85rem; color: #999; margin-bottom: 20px; }
+  .card {
+    background: #fff;
+    border: 1px solid #e8e0d8;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .card-title {
+    font-size: 0.8rem; color: #aaa;
+    text-transform: uppercase; letter-spacing: 1px;
+    margin-bottom: 12px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .book-switcher {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .book-select {
+    flex: 1;
+    min-width: 200px;
+    background: #fff;
+    border: 1px solid #e8e0d8;
+    border-radius: 8px;
+    padding: 10px 14px;
+    color: #2d2d2d;
+    font-size: 0.95rem;
+    outline: none;
+    cursor: pointer;
+  }
+  .book-select:focus { border-color: #8d6e63; }
+  .icon-btn {
+    background: #fff;
+    border: 1px solid #e8e0d8;
+    border-radius: 8px;
+    width: 40px; height: 40px;
+    cursor: pointer;
+    color: #8d6e63;
+    font-size: 1.1rem;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s;
+  }
+  .icon-btn:hover { background: #faf6f2; }
+  .icon-btn.danger { color: #c62828; }
+  .icon-btn.danger:hover { background: #ffebee; }
+  .progress-bar-bg {
+    background: #ece5de;
+    border-radius: 8px; height: 12px;
+    overflow: hidden; margin-bottom: 8px;
+  }
+  .progress-bar-fill {
+    height: 100%; border-radius: 8px;
+    background: linear-gradient(90deg, #8d6e63, #a1887f);
+    transition: width 0.5s ease;
+  }
+  .progress-text { font-size: 0.85rem; color: #999; text-align: right; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat-item { background: #faf6f2; border-radius: 8px; padding: 14px; }
+  .stat-label { font-size: 0.75rem; color: #bbb; margin-bottom: 4px; }
+  .stat-value { font-size: 1.3rem; font-weight: 700; color: #2d2d2d; }
+  .stat-value.accent { color: #8d6e63; }
+  .stat-value.green { color: #43a047; }
+  .stat-value.warn { color: #ef6c00; }
+  .stat-value.red { color: #c62828; }
+  .today-hint {
+    font-size: 1rem; line-height: 1.7; color: #5d4037;
+    padding: 14px; background: #faf6f2;
+    border-radius: 8px; border-left: 3px solid #8d6e63;
+  }
+  .today-hint strong { color: #2d2d2d; }
+  .input-row { display: flex; gap: 10px; align-items: center; }
+  .input-row input {
+    flex: 1; background: #faf6f2;
+    border: 1px solid #e8e0d8; border-radius: 8px;
+    padding: 10px 14px; color: #2d2d2d;
+    font-size: 1rem; outline: none;
+    transition: border-color 0.2s;
+  }
+  .input-row input:focus { border-color: #8d6e63; }
+  .btn {
+    background: #8d6e63; color: #fff; border: none;
+    border-radius: 8px; padding: 10px 20px;
+    font-size: 0.95rem; cursor: pointer;
+    transition: background 0.2s; white-space: nowrap;
+  }
+  .btn:hover { background: #795548; }
+  .btn:active { background: #5d4037; }
+  .btn.secondary { background: #fff; color: #8d6e63; border: 1px solid #e8e0d8; }
+  .btn.secondary:hover { background: #faf6f2; }
+  .cal-header {
+    display: flex; justify-content: space-between;
+    align-items: center; margin-bottom: 12px;
+  }
+  .cal-header span { font-size: 1rem; font-weight: 600; color: #5d4037; }
+  .cal-nav {
+    background: none; border: 1px solid #e8e0d8;
+    border-radius: 6px; padding: 4px 12px;
+    color: #8d6e63; cursor: pointer; font-size: 0.85rem;
+  }
+  .cal-nav:hover { background: #faf6f2; }
+  .cal-grid {
+    display: grid; grid-template-columns: repeat(7, 1fr);
+    gap: 2px; text-align: center;
+  }
+  .cal-weekday { font-size: 0.7rem; color: #bbb; padding: 4px 0; font-weight: 600; }
+  .cal-day {
+    padding: 6px 2px; border-radius: 6px;
+    font-size: 0.78rem; line-height: 1.3; min-height: 42px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+  .cal-day.empty { visibility: hidden; }
+  .cal-day .day-num { font-weight: 600; color: #555; }
+  .cal-day .day-page { font-size: 0.65rem; color: #aaa; margin-top: 1px; }
+  .cal-day.before-start .day-num { color: #ccc; }
+  .cal-day.before-start .day-page { display: none; }
+  .cal-day.is-today { background: #8d6e63; }
+  .cal-day.is-today .day-num { color: #fff; }
+  .cal-day.is-today .day-page { color: rgba(255,255,255,0.8); }
+  .cal-day.is-done { background: #e8f5e9; }
+  .cal-day.is-done .day-num { color: #2e7d32; }
+  .cal-day.is-done .day-page { color: #66bb6a; }
+  .cal-day.is-future .day-num { color: #ccc; }
+  .cal-day.is-future .day-page { color: #ddd; }
+  .cal-day.is-today.is-done { background: #8d6e63; }
+  .cal-day.is-today.is-done .day-num { color: #fff; }
+  .cal-day.is-today.is-done .day-page { color: rgba(255,255,255,0.8); }
+  .history-list { max-height: 200px; overflow-y: auto; font-size: 0.85rem; }
+  .history-item {
+    display: flex; justify-content: space-between;
+    padding: 6px 0; border-bottom: 1px solid #f0ebe5; color: #888;
+  }
+  .history-item .date { color: #bbb; }
+  .history-item .pages { color: #8d6e63; font-weight: 500; }
+  .toast {
+    position: fixed; bottom: 30px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #43a047; color: #fff;
+    padding: 10px 24px; border-radius: 8px;
+    font-weight: 600; opacity: 0;
+    transition: all 0.3s ease; pointer-events: none;
+    z-index: 1000;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .modal-bg {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.4);
+    display: none;
+    align-items: center; justify-content: center;
+    z-index: 100; padding: 20px;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: #fff; border-radius: 12px;
+    padding: 24px; width: 100%; max-width: 440px;
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal h2 { font-size: 1.1rem; color: #5d4037; margin-bottom: 16px; }
+  .form-group { margin-bottom: 14px; }
+  .form-label {
+    display: block; font-size: 0.8rem;
+    color: #888; margin-bottom: 4px;
+  }
+  .form-input {
+    width: 100%; padding: 9px 12px;
+    border: 1px solid #e8e0d8; border-radius: 6px;
+    font-size: 0.95rem; color: #2d2d2d;
+    background: #faf6f2; outline: none;
+    font-family: inherit;
+  }
+  .form-input:focus { border-color: #8d6e63; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .modal-actions {
+    display: flex; gap: 10px; justify-content: flex-end;
+    margin-top: 20px;
+  }
+  .empty-state {
+    text-align: center; padding: 40px 20px; color: #999;
+  }
+  .empty-state p { margin-bottom: 16px; }
+  @media (max-width: 480px) {
+    .stats { gap: 8px; }
+    .stat-item { padding: 10px; }
+    .cal-day { min-height: 36px; font-size: 0.72rem; }
+    .form-row { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>ReadToday</h1>
+  <p class="subtitle" id="bookSubtitle">Reading progress tracker</p>
+
+  <div class="book-switcher">
+    <select class="book-select" id="bookSelect" onchange="switchBook(this.value)"></select>
+    <button class="icon-btn" onclick="openBookForm()" title="Add book">+</button>
+    <button class="icon-btn" onclick="openBookForm(getCurrentBook()?.id)" title="Edit current book" id="editBtn">&#9998;</button>
+    <button class="icon-btn danger" onclick="deleteCurrentBook()" title="Delete current book" id="delBtn">&times;</button>
+  </div>
+
+  <div id="mainContent"></div>
+</div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h2 id="modalTitle">Add Book</h2>
+    <div class="form-group">
+      <label class="form-label">Title</label>
+      <input class="form-input" id="fTitle" type="text" placeholder="e.g. Field and Wave Electromagnetics">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Author (optional)</label>
+      <input class="form-input" id="fAuthor" type="text" placeholder="e.g. David K. Cheng">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Total pages</label>
+        <input class="form-input" id="fTotal" type="number" min="1" placeholder="668">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Daily goal (pages)</label>
+        <input class="form-input" id="fDaily" type="number" min="1" placeholder="10">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Start page</label>
+        <input class="form-input" id="fStart" type="number" min="0" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Current page</label>
+        <input class="form-input" id="fCurrent" type="number" min="0" placeholder="0">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Start date</label>
+        <input class="form-input" id="fStartDate" type="date">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Deadline (optional)</label>
+        <input class="form-input" id="fDeadline" type="date">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn secondary" onclick="closeBookForm()">Cancel</button>
+      <button class="btn" onclick="saveBookForm()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'readtoday_books';
+const LEGACY_KEY = 'readtoday_data';
+
+// ===== Data layer =====
+function loadStore() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) return JSON.parse(raw);
+  // Legacy migration: convert old single-book format to multi-book
+  const legacy = localStorage.getItem(LEGACY_KEY);
+  if (legacy) {
+    const old = JSON.parse(legacy);
+    const migrated = {
+      activeId: 'b1',
+      books: [{
+        id: 'b1',
+        title: 'Field and Wave Electromagnetics',
+        author: 'David K. Cheng',
+        totalPages: 668,
+        startPage: 109,
+        currentPage: old.currentPage || 109,
+        dailyGoal: 10,
+        startDate: '2026-05-26',
+        deadline: '2026-09-15',
+        records: old.records || []
+      }]
+    };
+    saveStore(migrated);
+    return migrated;
+  }
+  return { activeId: null, books: [] };
+}
+function saveStore(store) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+}
+function getCurrentBook() {
+  const store = loadStore();
+  return store.books.find(b => b.id === store.activeId) || store.books[0] || null;
+}
+function addRecord(book, page) {
+  const today = todayStr();
+  const existing = book.records.find(r => r.date === today);
+  if (existing) existing.page = page;
+  else book.records.push({ date: today, page: page });
+  book.records.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// ===== Utilities =====
+function todayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+function uid() {
+  return 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+function daysBetween(d1, d2) {
+  const a = new Date(d1); a.setHours(0,0,0,0);
+  const b = new Date(d2); b.setHours(0,0,0,0);
+  return Math.round((b - a) / 86400000);
+}
+function formatDate(dateStr) {
+  if (!dateStr) return '-';
+  const d = new Date(dateStr);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+function targetPageOnDate(book, dateStr, todayStr) {
+  if (dateStr < book.startDate) return null;
+  const diff = daysBetween(todayStr, dateStr);
+  if (diff === 0) return book.currentPage;
+  if (diff > 0) return Math.min(book.currentPage + diff * book.dailyGoal, book.totalPages);
+  return Math.min(book.startPage + daysBetween(book.startDate, dateStr) * book.dailyGoal, book.totalPages);
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ===== Calendar state =====
+let calYear, calMonth;
+(function () {
+  const now = new Date();
+  calYear = now.getFullYear();
+  calMonth = now.getMonth();
+})();
+function changeMonth(delta) {
+  calMonth += delta;
+  if (calMonth < 0) { calMonth = 11; calYear--; }
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  renderCalendar();
+}
+
+// ===== Rendering =====
+function renderBookSelect() {
+  const store = loadStore();
+  const sel = document.getElementById('bookSelect');
+  if (store.books.length === 0) {
+    sel.innerHTML = '<option>No books yet</option>';
+    sel.disabled = true;
+    document.getElementById('editBtn').style.display = 'none';
+    document.getElementById('delBtn').style.display = 'none';
+    return;
+  }
+  sel.disabled = false;
+  document.getElementById('editBtn').style.display = '';
+  document.getElementById('delBtn').style.display = '';
+  sel.innerHTML = store.books.map(b =>
+    `<option value="${b.id}" ${b.id === store.activeId ? 'selected' : ''}>${escapeHtml(b.title)}</option>`
+  ).join('');
+}
+
+function renderMain() {
+  const book = getCurrentBook();
+  const main = document.getElementById('mainContent');
+  const subtitle = document.getElementById('bookSubtitle');
+
+  if (!book) {
+    subtitle.textContent = 'Reading progress tracker';
+    main.innerHTML = `
+      <div class="card">
+        <div class="empty-state">
+          <p>No books added yet</p>
+          <button class="btn" onclick="openBookForm()">Add your first book</button>
+        </div>
+      </div>`;
+    return;
+  }
+
+  subtitle.textContent = book.author ? `${book.title} — ${book.author}` : book.title;
+
+  const today = todayStr();
+  const current = book.currentPage;
+  const remaining = book.totalPages - current;
+  const daysNeeded = book.dailyGoal > 0 ? Math.ceil(remaining / book.dailyGoal) : 0;
+  const estEnd = new Date(today);
+  estEnd.setDate(estEnd.getDate() + daysNeeded);
+  const percent = ((current / book.totalPages) * 100).toFixed(1);
+  const todayTarget = Math.min(current + book.dailyGoal, book.totalPages);
+
+  let deadlineHtml = '';
+  if (book.deadline) {
+    const daysLeft = daysBetween(today, book.deadline);
+    const overdue = daysLeft < 0;
+    const requiredPerDay = daysLeft > 0 ? Math.ceil(remaining / daysLeft) : 0;
+    deadlineHtml = `
+      <div class="stat-item">
+        <div class="stat-label">Days to deadline</div>
+        <div class="stat-value ${overdue ? 'red' : 'warn'}">${overdue ? 'Overdue' : daysLeft}</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Pages/day to finish on time</div>
+        <div class="stat-value ${requiredPerDay > book.dailyGoal ? 'red' : 'green'}">${daysLeft > 0 ? requiredPerDay : '-'}</div>
+      </div>`;
+  }
+
+  let hintHtml;
+  if (current >= book.totalPages) {
+    hintHtml = '🎉 Congratulations! You finished this book!';
+  } else {
+    const pagesLeft = todayTarget - current;
+    hintHtml = `You're on <strong>page ${current}</strong>. Read <strong>${pagesLeft}</strong> pages today to reach <strong>page ${todayTarget}</strong>.`;
+  }
+
+  const recent = [...book.records].reverse().slice(0, 20);
+  const historyHtml = recent.length === 0
+    ? '<div style="color:#ccc;text-align:center;padding:20px">No records yet</div>'
+    : recent.map(r => `<div class="history-item"><span class="date">${r.date}</span><span class="pages">page ${r.page}</span></div>`).join('');
+
+  main.innerHTML = `
+    <div class="card">
+      <div class="card-title">Overall Progress</div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" style="width:${percent}%"></div>
+      </div>
+      <div class="progress-text">${current} / ${book.totalPages} pages (${percent}%)</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Today's Goal</div>
+      <div class="today-hint">${hintHtml}</div>
+    </div>
+
+    <div class="card">
+      <div class="stats">
+        <div class="stat-item">
+          <div class="stat-label">Pages remaining</div>
+          <div class="stat-value accent">${remaining}</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Days to finish</div>
+          <div class="stat-value accent">${daysNeeded}</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Est. completion</div>
+          <div class="stat-value green">${current >= book.totalPages ? 'Done' : formatDate(estEnd.toISOString().slice(0,10))}</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-label">Daily goal</div>
+          <div class="stat-value">${book.dailyGoal} pages</div>
+        </div>
+        ${deadlineHtml}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="cal-header">
+        <button class="cal-nav" onclick="changeMonth(-1)">&#8592;</button>
+        <span id="calTitle"></span>
+        <button class="cal-nav" onclick="changeMonth(1)">&#8594;</button>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Update Progress</div>
+      <div class="input-row">
+        <input type="number" id="pageInput" placeholder="Current page (now: ${current})" min="0" max="${book.totalPages}">
+        <button class="btn" onclick="updateProgress()">Submit</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Reading History</div>
+      <div class="history-list">${historyHtml}</div>
+    </div>`;
+
+  document.getElementById('pageInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') updateProgress();
+  });
+
+  renderCalendar();
+}
+
+function renderCalendar() {
+  const book = getCurrentBook();
+  if (!book) return;
+  const titleEl = document.getElementById('calTitle');
+  const gridEl = document.getElementById('calGrid');
+  if (!titleEl || !gridEl) return;
+
+  const today = todayStr();
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  titleEl.textContent = `${monthNames[calMonth]} ${calYear}`;
+
+  const weekdays = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  let html = weekdays.map(w => `<div class="cal-weekday">${w}</div>`).join('');
+
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+
+  for (let i = 0; i < firstDay; i++) {
+    html += '<div class="cal-day empty"></div>';
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isToday = dateStr === today;
+    const isBeforeStart = dateStr < book.startDate;
+    const isFuture = dateStr > today;
+    const page = targetPageOnDate(book, dateStr, today);
+    const record = book.records.find(r => r.date === dateStr);
+    const isDone = record && page !== null && record.page >= page;
+
+    let cls = 'cal-day';
+    if (isBeforeStart) cls += ' before-start';
+    if (isToday) cls += ' is-today';
+    if (isDone) cls += ' is-done';
+    if (isFuture && !isToday) cls += ' is-future';
+
+    const pageLabel = page !== null && page <= book.totalPages ? `p${page}` : '';
+    html += `<div class="${cls}"><span class="day-num">${d}</span><span class="day-page">${pageLabel}</span></div>`;
+  }
+
+  gridEl.innerHTML = html;
+}
+
+// ===== Actions =====
+function switchBook(id) {
+  const store = loadStore();
+  store.activeId = id;
+  saveStore(store);
+  renderMain();
+}
+
+function updateProgress() {
+  const book = getCurrentBook();
+  if (!book) return;
+  const input = document.getElementById('pageInput');
+  const val = parseInt(input.value);
+  if (isNaN(val) || val < 0 || val > book.totalPages) {
+    showToast(`Please enter a page between 0 and ${book.totalPages}`);
+    return;
+  }
+  const store = loadStore();
+  const b = store.books.find(x => x.id === book.id);
+  b.currentPage = val;
+  addRecord(b, val);
+  saveStore(store);
+  renderMain();
+  showToast(val >= book.totalPages ? '🎉 Book finished!' : `Updated to page ${val}`);
+}
+
+// ===== Book form =====
+let editingBookId = null;
+function openBookForm(id) {
+  editingBookId = id || null;
+  const today = todayStr();
+  if (id) {
+    const book = loadStore().books.find(b => b.id === id);
+    if (!book) return;
+    document.getElementById('modalTitle').textContent = 'Edit Book';
+    document.getElementById('fTitle').value = book.title || '';
+    document.getElementById('fAuthor').value = book.author || '';
+    document.getElementById('fTotal').value = book.totalPages;
+    document.getElementById('fDaily').value = book.dailyGoal;
+    document.getElementById('fStart').value = book.startPage;
+    document.getElementById('fCurrent').value = book.currentPage;
+    document.getElementById('fStartDate').value = book.startDate;
+    document.getElementById('fDeadline').value = book.deadline || '';
+  } else {
+    document.getElementById('modalTitle').textContent = 'Add Book';
+    document.getElementById('fTitle').value = '';
+    document.getElementById('fAuthor').value = '';
+    document.getElementById('fTotal').value = '';
+    document.getElementById('fDaily').value = '10';
+    document.getElementById('fStart').value = '0';
+    document.getElementById('fCurrent').value = '0';
+    document.getElementById('fStartDate').value = today;
+    document.getElementById('fDeadline').value = '';
+  }
+  document.getElementById('modalBg').classList.add('show');
+  document.getElementById('fTitle').focus();
+}
+function closeBookForm() {
+  document.getElementById('modalBg').classList.remove('show');
+  editingBookId = null;
+}
+function saveBookForm() {
+  const title = document.getElementById('fTitle').value.trim();
+  const author = document.getElementById('fAuthor').value.trim();
+  const totalPages = parseInt(document.getElementById('fTotal').value);
+  const dailyGoal = parseInt(document.getElementById('fDaily').value);
+  const startPage = parseInt(document.getElementById('fStart').value) || 0;
+  const currentPage = parseInt(document.getElementById('fCurrent').value) || 0;
+  const startDate = document.getElementById('fStartDate').value;
+  const deadline = document.getElementById('fDeadline').value || null;
+
+  if (!title) { showToast('Please enter a title'); return; }
+  if (!totalPages || totalPages < 1) { showToast('Please enter total pages'); return; }
+  if (!dailyGoal || dailyGoal < 1) { showToast('Please enter a daily goal'); return; }
+  if (!startDate) { showToast('Please select a start date'); return; }
+  if (currentPage > totalPages) { showToast('Current page cannot exceed total pages'); return; }
+  if (startPage > totalPages) { showToast('Start page cannot exceed total pages'); return; }
+
+  const store = loadStore();
+  if (editingBookId) {
+    const book = store.books.find(b => b.id === editingBookId);
+    Object.assign(book, { title, author, totalPages, dailyGoal, startPage, currentPage, startDate, deadline });
+  } else {
+    const newBook = {
+      id: uid(),
+      title, author, totalPages, dailyGoal,
+      startPage, currentPage,
+      startDate, deadline,
+      records: currentPage > 0 ? [{ date: startDate, page: currentPage }] : []
+    };
+    store.books.push(newBook);
+    store.activeId = newBook.id;
+  }
+  saveStore(store);
+  closeBookForm();
+  renderBookSelect();
+  renderMain();
+  showToast(editingBookId ? 'Saved' : 'Book added');
+}
+
+function deleteCurrentBook() {
+  const book = getCurrentBook();
+  if (!book) return;
+  if (!confirm(`Delete "${book.title}" and all its records?`)) return;
+  const store = loadStore();
+  store.books = store.books.filter(b => b.id !== book.id);
+  store.activeId = store.books[0]?.id || null;
+  saveStore(store);
+  renderBookSelect();
+  renderMain();
+  showToast('Book deleted');
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+document.getElementById('modalBg').addEventListener('click', e => {
+  if (e.target.id === 'modalBg') closeBookForm();
+});
+
+renderBookSelect();
+renderMain();
+</script>
+
+</body>
+</html>
